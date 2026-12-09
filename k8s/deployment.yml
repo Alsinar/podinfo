@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: podinfo
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: podinfo
+
+  template:
+    metadata:
+      labels:
+        app: podinfo
+
+    spec:
+      containers:
+      - name: podinfo
+        # O workflow substitui esta tag pelo SHA do commit antes do deploy
+        image: als098/podinfo:latest
+        imagePullPolicy: IfNotPresent
+
+        ports:
+        - containerPort: 9898
+
+        # O Kubernetes só manda tráfego para o pod quando /readyz responde
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 9898
+          initialDelaySeconds: 3
+          periodSeconds: 5
+
+        # Se /healthz deixar de responder, o Kubernetes reinicia o container
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 9898
+          initialDelaySeconds: 5
+          periodSeconds: 10
+
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi

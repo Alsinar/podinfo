@@ -1,43 +1,43 @@
-FROM golang:1.27-alpine AS builder
+    FROM golang:1.27-alpine AS builder
 
-ARG REVISION
+    ARG REVISION
 
-RUN mkdir -p /podinfo/
+    RUN mkdir -p /podinfo/
 
-WORKDIR /podinfo
+    WORKDIR /podinfo
 
-COPY . .
+    COPY . .
 
-RUN go mod download
+    RUN go mod download
 
-RUN CGO_ENABLED=0 go build -ldflags "-s -w \
-    -X github.com/stefanprodan/podinfo/pkg/version.REVISION=${REVISION}" \
-    -a -o bin/podinfo cmd/podinfo/*
+    RUN CGO_ENABLED=0 go build -ldflags "-s -w \
+        -X github.com/stefanprodan/podinfo/pkg/version.REVISION=${REVISION}" \
+        -a -o bin/podinfo cmd/podinfo/*
 
-RUN CGO_ENABLED=0 go build -ldflags "-s -w \
-    -X github.com/stefanprodan/podinfo/pkg/version.REVISION=${REVISION}" \
-    -a -o bin/podcli cmd/podcli/*
+    RUN CGO_ENABLED=0 go build -ldflags "-s -w \
+        -X github.com/stefanprodan/podinfo/pkg/version.REVISION=${REVISION}" \
+        -a -o bin/podcli cmd/podcli/*
 
-FROM alpine:3.24
+    FROM alpine:3.24
 
-ARG BUILD_DATE
-ARG VERSION
-ARG REVISION
+    ARG BUILD_DATE
+    ARG VERSION
+    ARG REVISION
 
-LABEL maintainer="stefanprodan"
+    LABEL maintainer="stefanprodan"
 
-RUN addgroup -S app \
-    && adduser -S -G app app \
-    && apk --no-cache add \
-    ca-certificates curl netcat-openbsd
+    RUN addgroup -S app \
+        && adduser -S -G app app \
+        && apk --no-cache add \
+        ca-certificates curl netcat-openbsd
 
-WORKDIR /home/app
+    WORKDIR /home/app
 
-COPY --from=builder /podinfo/bin/podinfo .
-COPY --from=builder /podinfo/bin/podcli /usr/local/bin/podcli
-COPY ./kustomize ./kustomize
-RUN chown -R app:app ./
+    COPY --from=builder /podinfo/bin/podinfo .
+    COPY --from=builder /podinfo/bin/podcli /usr/local/bin/podcli
+    COPY ./kustomize ./kustomize
+    RUN chown -R app:app ./
 
-USER app
+    USER app
 
-CMD ["./podinfo"]
+    CMD ["./podinfo"]
